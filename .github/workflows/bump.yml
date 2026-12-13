@@ -1,0 +1,187 @@
+name: bump
+
+on:
+  repository_dispatch:
+    types: [rom-converto-release]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to bump to (default is the latest release)
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: DevYukine/rom-converto
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
+
+jobs:
+  bump:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve tag
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_TAG: ${{ github.event.client_payload.tag }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${DISPATCH_TAG:-${INPUT_TAG:-}}"
+          if [[ -z "$tag" ]]; then
+            tag="$(gh release view -R "$UPSTREAM" --json tagName --jq .tagName)"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected tag: $tag" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sums"
+          gh release download "$TAG" -R "$UPSTREAM" -p SHA256SUMS -D "$RUNNER_TEMP/sums"
+
+      - name: Bump formula and cask
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          scripts/bump.sh "$TAG" "$RUNNER_TEMP/sums/SHA256SUMS"
+          git diff --stat
+
+      - name: Tap the checkout
+        run: |
+          set -euo pipefail
+          tap_dir="$(brew --repository)/Library/Taps/devyukine/homebrew-tap"
+          mkdir -p "$(dirname "$tap_dir")"
+          ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+          # Non-official taps must be trusted before Homebrew loads them.
+          brew trust --formula devyukine/tap/rom-converto
+          brew trust --cask devyukine/tap/rom-converto-gui
+
+      - name: Style
+        run: |
+          set -euo pipefail
+          brew style Formula/rom-converto.rb Casks/rom-converto-gui.rb
+
+      - name: Audit
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          brew audit --strict --online --formula devyukine/tap/rom-converto
+          brew audit --strict --online --cask devyukine/tap/rom-converto-gui
+
+      - name: Install and test formula
+        run: |
+          set -euo pipefail
+          brew install devyukine/tap/rom-converto
+          brew test devyukine/tap/rom-converto
+
+      - name: Install cask
+        run: |
+          set -euo pipefail
+          brew install --cask devyukine/tap/rom-converto-gui
+          test -d /Applications/rom-converto.app
+
+      - name: Uninstall
+        run: |
+          set -euo pipefail
+          brew uninstall --cask devyukine/tap/rom-converto-gui
+          brew uninstall devyukine/tap/rom-converto
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tap-files
+          path: |
+            Formula/rom-converto.rb
+            Casks/rom-converto-gui.rb
+          if-no-files-found: error
+
+  linux:
+    needs: bump
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tap-files
+
+      # Homebrew is preinstalled on the image but not on PATH.
+      - name: Tap the checkout
+        run: |
+          set -euo pipefail
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          tap_dir="$(brew --repository)/Library/Taps/devyukine/homebrew-tap"
+          mkdir -p "$(dirname "$tap_dir")"
+          ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+          brew trust --formula devyukine/tap/rom-converto
+
+      - name: Audit, install and test formula
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew audit --strict --online --formula devyukine/tap/rom-converto
+          brew install devyukine/tap/rom-converto
+          brew test devyukine/tap/rom-converto
+          brew uninstall devyukine/tap/rom-converto
+
+  commit:
+    needs: [bump, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Tip of the default branch, not github.sha, which is stale on re-runs and queued runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tap-files
+
+      - name: Commit and push
+        env:
+          VERSION: ${{ needs.bump.outputs.version }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "Already at $VERSION, nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: update rom-converto to $VERSION"
+          git pull --rebase origin "$BRANCH"
+          git push origin "HEAD:refs/heads/$BRANCH"
