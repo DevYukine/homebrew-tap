@@ -1,49 +1,56 @@
 # homebrew-tap
 
 [![bump](https://github.com/DevYukine/homebrew-tap/actions/workflows/bump.yml/badge.svg)](https://github.com/DevYukine/homebrew-tap/actions/workflows/bump.yml)
-[![Latest release](https://img.shields.io/github/v/release/DevYukine/rom-converto)](https://github.com/DevYukine/rom-converto/releases/latest)
 [![Sponsor](https://img.shields.io/badge/Sponsor-DevYukine-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/DevYukine)
 
-Homebrew tap for rom-converto, a ROM and disc image converter, updated on every release.
+Homebrew tap for software by DevYukine.
 
-[Desktop app](#desktop-app) · [Command line](#command-line) · [rom-converto](https://github.com/DevYukine/rom-converto)
+[Packages](#packages) · [Install](#install) · [Update and uninstall](#update-and-uninstall)
 
-## Desktop app
+## Packages
 
-macOS only. The app is not notarized, so on first launch open System Settings > Privacy & Security and click Open Anyway.
+| Package | Runs on | What it is |
+|---|---|---|
+| `rom-converto` | macOS, Linux | [rom-converto](https://github.com/DevYukine/rom-converto) command line tool |
+| `rom-converto-gui` | macOS | [rom-converto](https://github.com/DevYukine/rom-converto) desktop app (cask) |
 
-```sh
-# Add the tap
-brew tap devyukine/tap
+## Install
 
-# Install the app
-brew install --cask devyukine/tap/rom-converto-gui
-
-# Uninstall
-brew uninstall --cask rom-converto-gui
-```
-
-## Command line
-
-macOS and Linux.
+Add the tap and trust it once. Homebrew only loads packages from taps you trust.
 
 ```sh
-# Add the tap
 brew tap devyukine/tap
-
-# Install the tool
-brew install devyukine/tap/rom-converto
-
-# Uninstall
-brew uninstall rom-converto
+brew trust devyukine/tap
 ```
 
-Run `brew upgrade` to update either one.
+Then install what you need:
+
+```sh
+brew install rom-converto              # command line tool
+brew install --cask rom-converto-gui   # desktop app
+```
+
+The rom-converto desktop app is not notarized. On first launch, open **System Settings > Privacy & Security** and click **Open Anyway**.
+
+## Update and uninstall
+
+```sh
+brew upgrade                              # update command line tools
+brew upgrade --cask rom-converto-gui      # update the desktop app
+brew uninstall rom-converto               # remove the command line tool
+brew uninstall --cask rom-converto-gui    # remove the desktop app
+```
+
+The rom-converto desktop app also updates itself, so `brew upgrade` skips it unless you name it.
+
+## How updates arrive
+
+A new release of a listed project starts the [bump](.github/workflows/bump.yml) workflow. It updates the version and checksums, installs and tests the package on macOS and Linux, and commits the change.
 
 ## Contributing
 
-Fixes are welcome. Open an issue first for larger changes. Use Conventional Commits for commit messages.
+Fixes are welcome. Open an issue first for larger changes. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 
 ## License
 
-MIT
+[MIT](LICENSE)
