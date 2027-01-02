@@ -10,23 +10,23 @@ class RomConverto < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/DevYukine/rom-converto/releases/download/v0.29.0/rom-converto-cli-macos-arm64"
-      sha256 "e78505badb79da3f4ea29d84576d74e0aeb18632436621a0bb1086fc68120247"
+      url "https://github.com/DevYukine/rom-converto/releases/download/v0.30.0/rom-converto-cli-macos-arm64"
+      sha256 "2b6c54b9514c0c082aabb1241a8122fdbff430d9da3ad77e525a7e8b616f5f38"
     end
     on_intel do
-      url "https://github.com/DevYukine/rom-converto/releases/download/v0.29.0/rom-converto-cli-macos-x64"
-      sha256 "e80c1075532615afee29e58ebb6fe4a25959b43b65fdd63305966d750aa590d3"
+      url "https://github.com/DevYukine/rom-converto/releases/download/v0.30.0/rom-converto-cli-macos-x64"
+      sha256 "89e160ba10f3287e9b0d47896e21398a0c0f5ff9ef9b4ef882e9cf7bc1a7b2a1"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/DevYukine/rom-converto/releases/download/v0.29.0/rom-converto-cli-linux-arm64-musl"
-      sha256 "56ba7b5a2e13a4692c6b5a407c2cd537fe59e8a18d1e2c0c4a16ed45ee71254a"
+      url "https://github.com/DevYukine/rom-converto/releases/download/v0.30.0/rom-converto-cli-linux-arm64-musl"
+      sha256 "040bea7a46dca30e2ba7898521731dd5f1f60a4d59f99223d4b7c0a2f23a9aaf"
     end
     on_intel do
-      url "https://github.com/DevYukine/rom-converto/releases/download/v0.29.0/rom-converto-cli-linux-x64-musl"
-      sha256 "02d7f7be2c1a9369ff2116f8a4c98ee23754ca55be5d9bd4cba656bf6b518f2a"
+      url "https://github.com/DevYukine/rom-converto/releases/download/v0.30.0/rom-converto-cli-linux-x64-musl"
+      sha256 "c852ff398a407f028f00e48ac13672ec2b4fadef428e5c63555500338c656d3f"
     end
   end
 

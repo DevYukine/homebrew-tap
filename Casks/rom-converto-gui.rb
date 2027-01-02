@@ -1,9 +1,9 @@
 cask "rom-converto-gui" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.29.0"
-  sha256 arm:   "4ebdb20760d89fb12ff6a330067fbf25629ca51d4314ba88b7bcd6222d21bbdc",
-         intel: "32c9db1dd7635342c19682931dcc2bf67b5ae2f2b7d78ba4c4541ab116e22888"
+  version "0.30.0"
+  sha256 arm:   "0cedb6a907346773ffd693824c68d2ddae1812f8af4df27054fabd292919714d",
+         intel: "dca554fe962ecb9eda4003a6ee704edb159614b50f193ed9e36d215718dd884f"
 
   url "https://github.com/DevYukine/rom-converto/releases/download/v#{version}/rom-converto-gui-macos-#{arch}.dmg"
   name "rom-converto"
